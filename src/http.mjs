@@ -48,7 +48,7 @@ async function json(req){
   }
   try{return JSON.parse(Buffer.concat(chunks).toString())}catch{throw new InputError('Invalid JSON.')}
 }
-const assets=new Map([['/',['../web/index.html','text/html']],['/app.js',['../web/app.js','text/javascript']],
+const assets=new Map([['/sans.woff2',['../node_modules/@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2','font/woff2']],['/',['../web/index.html','text/html']],['/app.js',['../web/app.js','text/javascript']],
   ['/style.css',['../web/style.css','text/css']],['/examples.json',['../examples/exports.json','application/json']]])
 export function app({store=memory(),send=sender(),keys={},origin}={}){
   const auth=new Map()
@@ -80,6 +80,8 @@ export function app({store=memory(),send=sender(),keys={},origin}={}){
       if(!space)return respond(401,{error:'Enter your workspace key.'})
       const body=await json(req)
       const api=service(store,space,send)
+      const list=api.list
+      api.list=async()=>({...await list(),sandbox:!auth.size})
       if(req.url==='/mcp')return await mcp(req,res,body,api)
       check(body && typeof body==='object' && (Array.isArray(body.rows)!==(typeof body.csv==='string')),'Supply rows or CSV.')
       let rows=body.rows

@@ -15,7 +15,8 @@
     "@modelcontextprotocol/sdk": "1.32.3",
     "pg": "8.16.3",
     "zod": "3.25.76",
-    "csv-parse": "6.1.0"
+    "csv-parse": "6.1.0",
+    "@fontsource-variable/public-sans": "5.2.5"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1"

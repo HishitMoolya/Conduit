@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conduit · Integration workbench</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+<div class="brand"><svg viewBox="0 0 34 32" aria-hidden="true"><path d="M31 4H15a12 12 0 1 0 0 24h16M31 12H15a4 4 0 1 0 0 8h16"/></svg>Conduit</div>
+<nav><button id="work" aria-current="page">Workbench</button><button id="history">Run history</button></nav>
+<span class="connection" id="status" role="status">Connecting…</span>
+</div></header>
+<main class="wrap">
+<div id="error" role="alert" hidden></div>
+<form id="access" hidden><h1>Open workspace</h1><label>Workspace key<input id="key" type="password" autocomplete="off" required></label><button class="primary">Connect</button></form>
+<section id="workspace" hidden>
+<div class="headline"><div><h1>Integration workbench</h1><p id="intro">Map an export, check exceptions and send them to your team.</p></div>
+<button id="upload" class="primary"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 14V2m-5 5 5-5 5 5M3 12v5h14v-5"/></svg>Import dataset</button>
+<input type="file" id="file" accept=".csv,.json" hidden></div>
+<div class="layout">
+<aside>
+<h2>Workflow</h2>
+<label>Rule set<select id="type"></select></label>
+<label>Source dataset<select id="dataset"></select></label>
+<button id="example" class="link">Load sample data</button>
+<small id="origin"></small>
+<div class="divider"></div>
+<h2>Field mapping</h2>
+<p id="hint">Match each field to a source column.</p>
+<div id="mapping"></div>
+<div id="custom" hidden>
+<label>Route values<select id="direction"><option value="above">Above</option><option value="below">Below</option></select></label>
+<label>Threshold<input id="limit" type="number" value="100" step="any"></label>
+<label>Assign to<input id="team" value="Operations" maxlength="40"></label>
+</div>
+<button id="plan">Run preview</button>
+</aside>
+<section class="report" aria-label="Preview">
+<div id="empty"><h2>Start with a dataset</h2><p>Choose a sample or import a CSV or JSON array. Use up to 500 rows and 256 KiB per request.</p></div>
+<div id="review" hidden>
+<div class="heading"><div><h2 id="name"></h2><p id="caption"></p></div><span id="phase"></span></div>
+<div class="flow"><span id="source"></span><span class="arrow">→</span><strong id="rule"></strong><span class="arrow">→</span><span id="destination"></span></div>
+<div class="tools"><div id="filters" aria-label="Filter by decision"></div><input type="search" id="search" placeholder="Find a record" aria-label="Find a record"></div>
+<div class="scroll"><table><thead><tr><th>Row</th><th>Reference</th><th>Decision</th><th>Reason</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="sendrow"><p id="summary"></p><button id="send" class="primary">Review transfer</button></div>
+<div id="receipt" role="status"></div>
+<details id="audit"><summary>Activity log</summary><ol id="events"></ol></details>
+</div>
+</section>
+</div>
+</section>
+<section id="past" hidden><div class="headline"><div><h1>Run history</h1><p>Open a past run to inspect its mapping, decisions and transfer receipt.</p></div><button id="refresh">Refresh</button></div><div class="scroll"><table><thead><tr><th>Dataset</th><th>Workflow</th><th>Time</th><th>State</th><th></th></tr></thead><tbody id="runs"></tbody></table></div></section>
+<footer>Conduit <span>CSV or JSON import · MCP delivery</span></footer>
+</main>
+<dialog id="confirm"><h2>Confirm transfer</h2><p id="details"></p><p>Only the reference, row number and reason travel with the queue name, rule type and transfer ID. Check that the recipient may see these references.</p><div class="actions"><button id="cancel">Cancel</button><button id="accept" class="primary">Send exceptions</button></div></dialog>
+</body></html>
