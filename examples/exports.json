@@ -1,0 +1,133 @@
+{
+  "stock": [
+    {
+      "Item code": "NOVA-08",
+      "Sellable": 32,
+      "Reorder point": 40
+    },
+    {
+      "Item code": "ARC-12",
+      "Sellable": 18,
+      "Reorder point": 8
+    },
+    {
+      "Item code": "ALTO-55",
+      "Sellable": 3,
+      "Reorder point": 15
+    },
+    {
+      "Item code": "LOOP-40",
+      "Sellable": 21,
+      "Reorder point": 21
+    },
+    {
+      "Item code": "BOLT-60",
+      "Sellable": null,
+      "Reorder point": 12
+    },
+    {
+      "Item code": "MESA-22",
+      "Sellable": 8,
+      "Reorder point": 16
+    },
+    {
+      "Item code": "LINE-11",
+      "Sellable": 24,
+      "Reorder point": 12
+    },
+    {
+      "Item code": "ELM-79",
+      "Sellable": 5,
+      "Reorder point": 2
+    }
+  ],
+  "contacts": [
+    {
+      "Work email": "alex@example.com",
+      "Sales rep": "Kiran"
+    },
+    {
+      "Work email": "sam@example.com",
+      "Sales rep": ""
+    },
+    {
+      "Work email": "JAY@example.com",
+      "Sales rep": "Nia"
+    },
+    {
+      "Work email": "jay@example.com",
+      "Sales rep": ""
+    },
+    {
+      "Work email": "tara@example.com",
+      "Sales rep": null
+    }
+  ],
+  "issues": [
+    {
+      "number": 3394,
+      "created_at": "2026-12-21T01:16:06Z",
+      "closed_at": null,
+      "comments": 2
+    },
+    {
+      "number": 3393,
+      "created_at": "2026-12-20T21:13:54Z",
+      "closed_at": null,
+      "comments": 0
+    },
+    {
+      "number": 3391,
+      "created_at": "2026-12-20T03:09:46Z",
+      "closed_at": null,
+      "comments": 0
+    },
+    {
+      "number": 3388,
+      "created_at": "2026-12-19T12:06:23Z",
+      "closed_at": null,
+      "comments": 0
+    }
+  ],
+  "tickets": [
+    {
+      "Case ID": "TK-392",
+      "Elapsed minutes": 115,
+      "SLA minutes": 90
+    },
+    {
+      "Case ID": "TK-393",
+      "Elapsed minutes": 85,
+      "SLA minutes": 90
+    },
+    {
+      "Case ID": "TK-395",
+      "Elapsed minutes": 14,
+      "SLA minutes": 10
+    },
+    {
+      "Case ID": "TK-410",
+      "Elapsed minutes": 60,
+      "SLA minutes": 60
+    },
+    {
+      "Case ID": "TK-421",
+      "Elapsed minutes": -2,
+      "SLA minutes": 10
+    }
+  ],
+  "custom": [
+    {
+      "reference": "DE-512",
+      "metric": 180
+    },
+    {
+      "reference": "DE-513",
+      "metric": 44
+    },
+    {
+      "reference": "DE-514",
+      "metric": 100
+    }
+  ]
+}
