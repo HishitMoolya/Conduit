@@ -1,0 +1,19 @@
+name: Hosted demo smoke test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tests/hosted.spec.mjs', '.github/workflows/hosted.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright test tests/hosted.spec.mjs --retries=1

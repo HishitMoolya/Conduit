@@ -4,6 +4,10 @@
 
 **Turn a customer export into a reviewed work queue.** Map unfamiliar columns, quarantine ambiguous records and deliver only the exceptions through MCP. Every transfer has a stable receipt, even when an operator retries.
 
+**[Open the live workbench](https://conduit-hm.onrender.com/)** · [Try the sample CSV](examples/inventory.csv)
+
+In the public demo, click **Review transfer**, confirm, then expand **View received data**. Only the three low-stock rows should arrive. Refresh to start over. The free host can take a minute to wake up. Use only fictional information.
+
 [Discovery and design](docs/plan.md) · [Pilot walkthrough](docs/pilot.md) · [Supabase setup](docs/supabase.md) · [Verification runs](https://github.com/HishitMoolya/E-commerce-website/actions)
 
 ![Conduit showing three routed items, one held row and four clear records](docs/workbench.jpg)
@@ -28,7 +32,9 @@ Open [127.0.0.1:7860](http://127.0.0.1:7860). The first local visit loads a fict
 3. Confirm to write a review packet to `.data/inbox/` using a separate MCP process. Check the receipt and open **Run history**.
 4. Switch to **Engineering triage** and load the sample. Try **Custom threshold** with a CSV containing `reference,metric` and set your own team and threshold.
 
-The default server is loopback-only. Its workspace resets after restart. Local inbox packets remain on disk. Use fictional information. The optional Google Sheets destination writes to a real spreadsheet when configured and confirmed.
+The hosted demo isolates each page load with a random session identifier. Sessions expire after 20 idle minutes or on restart. The hosted inbox uses paired in-memory MCP transports and cannot write to a live spreadsheet. A session accepts up to 10 imports and 24 previews within a 400 KB workspace. Each import permits 100 rows and 32 KiB of parsed records. The [hosted check](.github/workflows/hosted.yml) exercises a fresh session against the deployed site.
+
+The default local server is loopback-only. Its workspace resets after restart. Local inbox packets remain on disk. Use fictional information. The optional Google Sheets destination writes to a real spreadsheet when configured and confirmed.
 
 ## What the rules do
 
@@ -55,6 +61,7 @@ flowchart TD
     Tools -->|Confirmed run| Lease[Delivery lease]
     Lease --> Store
     Lease -->|stdio MCP| Inbox[Local inbox]
+    Lease -->|Demo MCP| Session[Temporary inbox]
     Lease -->|stdio MCP| Sheets[Google Sheets adapter]
 ```
 
