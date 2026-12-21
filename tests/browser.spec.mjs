@@ -9,7 +9,7 @@ import {join} from 'node:path'
 test.use({channel:'chrome'})
 for(const width of [1366,390])test('Operator workflow '+width,async({page},info)=>{
   const dir=await mkdtemp(join(tmpdir(),'browser-inbox-'))
-  const server=app({send:sender({CONDUIT_INBOX:dir})})
+  const server=app({demo:width===390,send:sender({CONDUIT_INBOX:dir})})
   server.listen(0,'127.0.0.1');await once(server,'listening')
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
@@ -30,6 +30,11 @@ for(const width of [1366,390])test('Operator workflow '+width,async({page},info)
     await click('Review transfer')
     await click('Send exceptions')
     await expect(page.locator('#receipt')).toContainText('3 records verified')
+    if(width===390){
+      await page.locator('#packet summary').click()
+      await expect(page.locator('#packet pre')).toContainText('NOVA-08')
+      await expect(page.locator('#packet pre')).not.toContainText('BOLT-60')
+    }
     await page.locator('#type').selectOption('issues')
     await click('Load sample data')
     await expect(page.locator('#rows tr')).toHaveCount(4)

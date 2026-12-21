@@ -97,3 +97,5 @@ th:first-child{white-space:nowrap}
  #rows td:nth-child(2){min-width:76px}
  .heading p{font-size:12px}
 }
+
+#packet pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);padding:14px;border-radius:5px;max-height:320px;overflow:auto}

@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id)
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n}
+const session=crypto.randomUUID()
 const samples=await fetch('/examples.json').then(r=>r.json())
 const sampleIds={}
 for(const [key,rows] of Object.entries(samples)){
@@ -17,7 +18,7 @@ function select(box,values,value){
   if(value!==undefined)box.value=value
 }
 async function post(path,body){
-  const headers={'Content-Type':'application/json',Accept:'application/json, text/event-stream'}
+  const headers={'X-Conduit-Session':session,'Content-Type':'application/json',Accept:'application/json, text/event-stream'}
   if(secret)headers.Authorization='Bearer '+secret
   if(path==='/mcp'&&body.method!=='initialize')headers['MCP-Protocol-Version']='2025-11-25'
   const r=await fetch(path,{method:'POST',headers,body:JSON.stringify(body)})
@@ -50,7 +51,7 @@ async function busy(fn){
     $('error').scrollIntoView({block:'nearest'})
   }finally{
     working=false;main.inert=false
-    if($('access').hidden)$('status').textContent=workspace?(workspace.sandbox?'Local demo · MCP':'MCP connected'):'Disconnected'
+    if($('access').hidden)$('status').textContent=workspace?(workspace.demo?'Public demo · MCP':workspace.sandbox?'Local demo · MCP':'MCP connected'):'Disconnected'
   }
 }
 function page(history){
@@ -65,6 +66,10 @@ async function boot(){
   await rpc('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'conduit-web',version:'0.1.0'}})
   await rpc('notifications/initialized',{},true)
   await refresh()
+  if(workspace.demo){
+    $('intro').textContent='Use fictional data only. This tab has a temporary inbox. Imports are limited to 100 rows and 32 KiB.'
+    $('empty').querySelector('p').textContent='Choose an example or import a fictional CSV or JSON array of up to 100 rows.'
+  }
   $('access').hidden=true;$('status').className='connection ready';page(false)
   select($('type'),Object.entries(workspace.recipes).map(([id,r])=>[id,r.title]))
   if(workspace.runs.length)await openRun(workspace.runs[0].id)
@@ -135,6 +140,9 @@ function show(r){
   $('receipt').textContent=r.receipt?'Receipt '+r.receipt.id.slice(0,14)+' · '+r.receipt.count+' records verified':
     r.status==='failed'?'Delivery unconfirmed. Check the destination and retry after '+date(r.next)+'.':
     r.status==='blocked'?'Five unsuccessful attempts. Contact the workspace owner.':''
+  $('packet').hidden=!r.receipt?.packet
+  $('packet').open=false
+  $('packet').querySelector('pre').textContent=r.receipt?.packet?JSON.stringify(r.receipt.packet,null,2):''
   $('events').replaceChildren(...r.events.map(e=>node('li',date(e.time)+' · '+pretty(e.action)+(e.attempt?' · Attempt '+e.attempt:''))))
   $('filters').replaceChildren()
   for(const [id,name] of Object.entries({all:'All',...decisions})){
