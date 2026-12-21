@@ -1,12 +1,12 @@
 const $=id=>document.getElementById(id)
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n}
+const samples=await fetch('/examples.json').then(r=>r.json())
 const sampleIds={}
 for(const [key,rows] of Object.entries(samples)){
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)))
   sampleIds[key]=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
 }
 let workspace,run,mapping={},filter='all',secret='',seq=0,working=false
-const samples=await fetch('/examples.json').then(r=>r.json())
 const sampleNames={stock:'Warehouse inventory',contacts:'Contact ownership',tickets:'Response targets',issues:'TypeScript SDK issues',custom:'Threshold sample'}
 const decisions={route:'Route',hold:'Hold',clear:'Clear'}
 const pretty=s=>s==='sku'?'SKU':s==='id'?'ID':s.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())
