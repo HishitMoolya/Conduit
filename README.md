@@ -1,14 +1,17 @@
 # Conduit
 
-[![Conduit checks](https://github.com/HishitMoolya/E-commerce-website/actions/workflows/verify.yml/badge.svg)](https://github.com/HishitMoolya/E-commerce-website/actions/workflows/verify.yml)
+[![Conduit checks](https://github.com/HishitMoolya/Conduit/actions/workflows/verify.yml/badge.svg)](https://github.com/HishitMoolya/Conduit/actions/workflows/verify.yml)
+[![Hosted demo smoke test](https://github.com/HishitMoolya/Conduit/actions/workflows/hosted.yml/badge.svg)](https://github.com/HishitMoolya/Conduit/actions/workflows/hosted.yml)
 
-**Turn a customer export into a reviewed work queue.** Map unfamiliar columns, quarantine ambiguous records and deliver only the exceptions through MCP. Every transfer has a stable receipt, even when an operator retries.
+Conduit maps and validates CSV and JSON exports, then sends flagged records to a team inbox through the Model Context Protocol (MCP). An operator reviews each transfer before it leaves. Retries reuse the same delivery ID.
+
+For example, a warehouse export can contain both low stock and missing counts. Conduit routes the low-stock items to inventory planning and holds missing counts for correction. The same workflow handles duplicate contacts, support response times and engineering triage.
 
 **[Open the live workbench](https://conduit-hm.onrender.com/)** · [Try the sample CSV](examples/inventory.csv)
 
 In the public demo, click **Review transfer**, confirm, then expand **View received data**. Only the three low-stock rows should arrive. Refresh to start over. The free host can take a minute to wake up. Use only fictional information.
 
-[Discovery and design](docs/plan.md) · [Pilot walkthrough](docs/pilot.md) · [Supabase setup](docs/supabase.md) · [Verification runs](https://github.com/HishitMoolya/E-commerce-website/actions)
+[Discovery and design](docs/plan.md) · [Pilot walkthrough](docs/pilot.md) · [Supabase setup](docs/supabase.md) · [Verification runs](https://github.com/HishitMoolya/Conduit/actions)
 
 ![Conduit showing three routed items, one held row and four clear records](docs/workbench.jpg)
 
@@ -19,7 +22,7 @@ In the public demo, click **Review transfer**, confirm, then expand **View recei
 Use Node.js 22.16+ and npm. No API keys, hosted databases or paid model accounts are needed for the local demo.
 
 ```sh
-git clone https://github.com/HishitMoolya/E-commerce-website.git conduit
+git clone https://github.com/HishitMoolya/Conduit.git conduit
 cd conduit
 npm ci
 npm start
@@ -50,6 +53,8 @@ These are reproducible fixture counts, not customer outcomes. Engineering uses [
 
 ## Architecture
 
+The Node.js server accepts dataset uploads through REST. MCP tools handle mapping, previews, approval and delivery. For persistent workspaces, the included Supabase migration uses PostgreSQL row-level security and a separate audit table. The public demo keeps its data in memory.
+
 ```mermaid
 flowchart TD
     UI[Workbench] -->|POST /v1/datasets| Intake[Dataset intake]
@@ -65,7 +70,7 @@ flowchart TD
     Lease -->|stdio MCP| Sheets[Google Sheets adapter]
 ```
 
-**One REST operation.** `POST /v1/datasets` accepts a JSON envelope with a name and either an array of flat rows or a CSV string. The server limits input to 256 KiB per request, 500 rows and 40 columns. Matching row payloads within a workspace return the existing dataset ID. A corrected export produces a new snapshot.
+**One REST operation.** `POST /v1/datasets` accepts a JSON envelope with a name and either an array of flat rows or a CSV string. The local server limits input to 256 KiB per request, 500 rows and 40 columns. Matching row payloads within a workspace return the existing dataset ID. A corrected export produces a new snapshot.
 
 ```sh
 curl -X POST http://127.0.0.1:7860/v1/datasets \

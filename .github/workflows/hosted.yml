@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tests/hosted.spec.mjs', '.github/workflows/hosted.yml']
+    paths: ['README.md', 'tests/hosted.spec.mjs', '.github/workflows/hosted.yml']
 permissions:
   contents: read
 jobs:

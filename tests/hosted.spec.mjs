@@ -4,6 +4,8 @@ test.use({channel:'chrome'})
 test('Hosted workbench: public sample to temporary MCP receiver',async({page})=>{
   test.setTimeout(150000)
   const base='https://conduit-hm.onrender.com'
+  const readme=readFileSync(new URL('../README.md',import.meta.url),'utf8')
+  expect(readme).toContain(']('+base+'/)')
   const fixtures=JSON.parse(readFileSync(new URL('../examples/exports.json',import.meta.url)))
   const response=await page.goto(base,{timeout:100000})
   expect(response.ok()).toBeTruthy()
@@ -13,6 +15,8 @@ test('Hosted workbench: public sample to temporary MCP receiver',async({page})=>
   await page.locator('#send').click()
   await page.locator('#accept').click()
   await expect(page.locator('#phase')).toHaveText('Sent',{timeout:15000})
+  await page.locator('#packet summary').click()
+  await expect(page.locator('#packet pre')).toBeVisible()
   const packet=JSON.parse(await page.locator('#packet pre').textContent())
   expect(packet.id).toMatch(/^[a-f0-9]{64}$/)
   expect(packet.team).toBe('Inventory')

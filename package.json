@@ -2,6 +2,24 @@
   "name": "conduit-workbench",
   "version": "0.1.0",
   "private": true,
+  "description": "Enterprise integration workbench for mapping and validating CSV and JSON exports, then routing exceptions through MCP with review, retries and delivery receipts.",
+  "homepage": "https://conduit-hm.onrender.com/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HishitMoolya/Conduit.git"
+  },
+  "keywords": [
+    "mcp",
+    "enterprise-integration",
+    "data-pipeline",
+    "workflow-automation",
+    "postgresql",
+    "supabase",
+    "nodejs",
+    "rest-api",
+    "data-validation",
+    "forward-deployed-engineering"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22.16.0"
