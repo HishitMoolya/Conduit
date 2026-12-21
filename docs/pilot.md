@@ -1,13 +1,15 @@
-# From export to handoff
+# Operator guide
+
+[Conduit](../README.md) · [Example files](../examples/README.md) · [Delivery states](integration.md#3-verify-delivery)
 
 ## A seven-minute walkthrough
 
-A retail planner receives a warehouse CSV with inconsistent stock information. A support lead has a completely different ticket export. Demonstrate that the same engine handles both by changing the mapping and the rule set.
+Start with inventory and switch to tickets and contacts. Each workflow uses the same review and confirmation steps.
 
 1. Start the local demo. Show the [source CSV](../examples/inventory.csv). Sellable stock and reorder points map through aliases. Open the mapping and try assigning both quantities to the same source. Conduit must reject this.
-2. Restore the suggested mapping. **BOLT-60** is missing a count. Hold it for correction. **LOOP-40** equals its minimum and is clear. The other three low-stock references go to Inventory. Filter to held rows, open the confirmation and check that the transfer count is still three.
-3. Send and open the corresponding JSON packet in the inbox. It contains no original spreadsheet or unselected columns. Reopen the same run. The server returns the same receipt on replay. A corrected export must be imported as a new snapshot.
-4. Load **Support response**. The 60-minute reply at a 60-minute target passes. A negative time is held. Change to **CRM ownership** to show how both copies of a conflicting contact are held.
+2. Restore the suggested mapping. **BOLT-60** is missing a count. Hold it for correction. **LOOP-40** equals its minimum and is clear. NOVA-08, ALTO-55 and MESA-22 go to Inventory. Filter to held rows, open the confirmation and check that the transfer count is still three.
+3. Send and open the corresponding JSON packet under `.data/inbox/` in the default local setup. It contains no original spreadsheet or unselected columns. Reopen the same run. The server returns the same receipt on replay. A corrected export must be imported as a new snapshot.
+4. Load **Support response**. The 60-minute reply at a 60-minute target passes. A negative time is held. Change to **CRM ownership** and select **Load sample data** to see both copies of Jay’s address held. The [standalone CSV](../examples/contacts.csv) uses Robin and adds an invalid email.
 5. For an unfamiliar customer, create a two-column CSV with shipment references and hours in transit. Choose **Custom threshold**, map the fields and route values above 48 to Logistics. Use one consistent unit per file.
 
 ## Operator recovery

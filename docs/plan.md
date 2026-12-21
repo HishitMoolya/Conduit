@@ -1,28 +1,39 @@
-# Conduit • discovery to handoff
+# Design decisions and pilot plan
 
-## Discovery
+[Conduit](../README.md) · [Walkthrough](pilot.md) · [Integration guide](integration.md)
 
-A customer gives an engineer a messy export and a target system. Which identity, field names, business rules and access rights apply? How can an operator spot a bad mapping before data leaves, and recover from a connection loss without duplicating the work?
+## Start with an exception
 
-Examples informing this build include [Vori's retailer onboarding](https://jobs.ashbyhq.com/Vori/a544737e-bc24-4f8a-b491-cbfd22a40ed8), [Whippy's integrations role](https://jobs.ashbyhq.com/whippy/978fa940-e3e0-4e39-98b3-e686db13b70f) and [Airbyte schema changes](https://docs.airbyte.com/platform/using-airbyte/schema-change-management). The acceptance criteria below are proposed pilot targets. No customer or measured time savings are claimed.
+A team receives an export and needs to decide which records deserve attention. A useful first interview asks for a recent error, the original row, the person who caught it and the decision that followed. Agree on the identity, unit, boundary condition and destination before configuring a rule.
 
-| Customer | Input and identity | Rule and operator |
-|---|---|---|
-| Retail | Stock export, SKU per store export | If sellable units fall below reorder point, route to inventory planning. [Shopify states](https://shopify.dev/docs/apps/build/inventory-management-apps) |
-| Revenue ops | Contact export, normalized email | Hold all conflicting identities, flag missing ownership. [HubSpot](https://knowledge.hubspot.com/records/deduplication-of-records) |
-| Support | Ticket export, ticket ID | Compare elapsed minutes with supplied first reply target. These are calendar minutes, no holiday calendar. [Zendesk](https://support.zendesk.com/hc/en-us/articles/4408821871642-Understanding-ticket-reply-time) |
-| Engineering | Public issue snapshots, issue number | Flag open threads with zero comments. A comment does not prove a maintainer response. |
-| Custom | Chosen identifier and numeric field | Customer sets direction, threshold and team. |
+| Team | Identity | Decision to agree on |
+| --- | --- | --- |
+| Inventory | SKU within one store export | Count only [sellable inventory](https://shopify.dev/docs/apps/build/inventory-management-apps). Hold blanks and route counts below the reorder point. |
+| Sales operations | Normalized email | Hold both copies of a duplicate before checking for an owner. [HubSpot deduplication](https://knowledge.hubspot.com/records/deduplication-of-records) |
+| Support | Ticket ID | Compare supplied calendar minutes with the first reply target. Confirm whether the team needs business hours. [Zendesk reply time](https://support.zendesk.com/hc/en-us/articles/4408821871642-Understanding-ticket-reply-time) |
+| Engineering | Issue number within one repository | Route open issues with zero comments. A comment alone cannot establish a maintainer response. |
+| Logistics | Shipment reference | Use a custom threshold for hours in transit. Agree on the unit and whether equality should trigger review. |
 
-## Delivery sequence
+## Why these choices
 
-1. Validate and map rows, quarantine ambiguities, review a preview, approve a fixed snapshot. REST adds datasets only. Streamable HTTP MCP handles the remaining operations. Use a second MCP server as the receiver.
-2. Add isolated PostgreSQL persistence, optimistic concurrency, leased delivery, retries and an append-only event trail for each workspace. Run migration tests on throwaway PostgreSQL only.
-3. Build the operator UI around field mapping, held records, delivery evidence and recovery. Validate with a keyboard and narrow layout.
-4. Pilot with anonymized exports. Have a domain owner annotate 50 records, then compare false alerts and missed exceptions. Measure setup time, reviewer minutes, recovery time and duplicate transfers. Ask an independent contributor to review the connector contract.
+- **Snapshots.** An operator can reproduce a decision against the original rows. Correcting an export creates a separate snapshot. Continuous synchronization would require source-specific checkpoints and a policy for deleted records.
+- **Explicit mapping.** A single matching alias suggests a field. Ambiguous headers require review. This makes [schema changes](https://docs.airbyte.com/platform/using-airbyte/schema-change-management) visible before an incorrect column can drive a decision.
+- **REST intake and MCP tools.** An uploader needs one HTTP operation. The browser and external clients can then share the same tools for mapping, preview and delivery. [MCP transports](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) · [TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
+- **A receipt per transfer.** A lost reply can leave the receiver ahead of the sender. A stable packet ID lets the inbox compare the content on retry. The [Sheets adapter](pilot.md#optional-google-sheets-destination) reads back a dedicated tab. Concurrent manual edits still require reconciliation.
+- **Bounded persistence.** A locked PostgreSQL workspace snapshot keeps the pilot simple. Busy teams would need normalized records, retention rules and a delivery queue. [Storage design](supabase.md)
 
-## Research trade-offs
+## Proposed pilot
 
-[MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) and [BGE small](https://huggingface.co/BAAI/bge-small-en-v1.5) could suggest column names. [FunctionGemma](https://huggingface.co/google/functiongemma-270m-it) is a tool routing candidate. Start with reviewable aliases and exact numeric checks. Benchmark on manually labelled headers before adding inference. The [support dataset](https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets) has a noncommercial licence, so the bundled ticket fixture is fictional. [7labs](https://7labs.org/) and [ElevenLabs MCP](https://elevenlabs.io/docs/eleven-agents/customization/tools/mcp/) were reviewed. A voice interface would be a separate client. No model or voice service receives customer data.
+These are proposed experiments. The repository reports fixture results only.
 
-Transport references: [MCP spec](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), [SDK](https://github.com/modelcontextprotocol/typescript-sdk), [Sheets server](https://github.com/xing5/mcp-google-sheets), [Supabase connections](https://supabase.com/docs/guides/database/connecting-to-postgres). Product names describe source formats. No claim of vendor endorsement.
+1. Ask a domain owner to label 50 anonymized records as route, hold or clear. Include duplicates, boundary values and missing fields.
+2. Configure the mapping with a separate example export. Freeze the rule before evaluating the labelled rows.
+3. Compare the expected and observed decisions. Record false alerts, missed exceptions and unnecessary holds separately. Review every disagreement with the owner.
+4. Interrupt a delivery, inspect the destination and replay the original run. Confirm that the receiver has one matching packet. Repeat for each proposed destination.
+5. Compare mapping time, review time and recovery time with the team's manual process. Agree on acceptance criteria and a manual fallback before handling operational data.
+
+## Model research
+
+[MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) and [BGE small](https://huggingface.co/BAAI/bge-small-en-v1.5) are candidates for ranking unfamiliar headers. A useful comparison would measure top-choice accuracy and incorrect high-confidence suggestions against the current alias rules on unseen exports. Keep approval with the reviewer. No model currently receives uploaded records.
+
+The support sample is fictional. The [candidate ticket dataset](https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets) has a noncommercial licence. Product references illustrate source formats and business rules. The pilot reads exported files.

@@ -1,101 +1,78 @@
 # Conduit
 
+**Review business data before it moves between systems.** Conduit maps CSV and JSON columns, separates exceptions from incomplete records and sends an approved list to a team inbox through the Model Context Protocol (MCP).
+
+[**Open the live workbench**](https://conduit-hm.onrender.com/) · [Run the example client](examples/README.md) · [Integration guide](docs/integration.md) · [Pilot walkthrough](docs/pilot.md)
+
 [![Conduit checks](https://github.com/HishitMoolya/Conduit/actions/workflows/verify.yml/badge.svg)](https://github.com/HishitMoolya/Conduit/actions/workflows/verify.yml)
 [![Hosted demo smoke test](https://github.com/HishitMoolya/Conduit/actions/workflows/hosted.yml/badge.svg)](https://github.com/HishitMoolya/Conduit/actions/workflows/hosted.yml)
 
-Conduit maps and validates CSV and JSON exports, then sends flagged records to a team inbox through the Model Context Protocol (MCP). An operator reviews each transfer before it leaves. Retries reuse the same delivery ID.
+## Try the inventory workflow
 
-For example, a warehouse export can contain both low stock and missing counts. Conduit routes the low-stock items to inventory planning and holds missing counts for correction. The same workflow handles duplicate contacts, support response times and engineering triage.
+[![Conduit inventory workbench with three products to route, one on hold and four clear](docs/workbench.jpg)](https://conduit-hm.onrender.com/)
 
-**[Open the live workbench](https://conduit-hm.onrender.com/)** · [Try the sample CSV](examples/inventory.csv)
+Open the [demo](https://conduit-hm.onrender.com/) with the eight-row [stock export](examples/inventory.csv) already loaded. The free host may take a minute to start.
 
-In the public demo, click **Review transfer**, confirm, then expand **View received data**. Only the three low-stock rows should arrive. Refresh to start over. The free host can take a minute to wake up. Use only fictional information.
+1. **Inspect the hold.** BOLT-60 has a blank count. Sending a reorder alert would assume the warehouse has none left.
+2. **Review the transfer.** Three products are below their reorder points. LOOP-40 is exactly at its minimum and stays clear.
+3. Select **Send exceptions**, then **View received data**. Check that the temporary inbox received only NOVA-08, ALTO-55 and MESA-22.
 
-[Discovery and design](docs/plan.md) · [Pilot walkthrough](docs/pilot.md) · [Supabase setup](docs/supabase.md) · [Verification runs](https://github.com/HishitMoolya/Conduit/actions)
+Use fictional data. Refreshing starts a new session. [See the mobile layout](docs/mobile.jpg).
 
-![Conduit showing three routed items, one held row and four clear records](docs/workbench.jpg)
+## Run locally
 
-[Mobile view](docs/mobile.jpg)
-
-## Try it in two minutes
-
-Use Node.js 22.16+ and npm. No API keys, hosted databases or paid model accounts are needed for the local demo.
+Use Node.js 22.16 or later and npm. The default configuration needs no credentials.
 
 ```sh
-git clone https://github.com/HishitMoolya/Conduit.git conduit
-cd conduit
+git clone https://github.com/HishitMoolya/Conduit.git
+cd Conduit
 npm ci
 npm start
 ```
 
-Open [127.0.0.1:7860](http://127.0.0.1:7860). The first local visit loads a fictional stock report.
+Open [the local workbench](http://127.0.0.1:7860/). Confirming a transfer starts a separate MCP receiver that writes a JSON packet under `.data/inbox/`. The workspace resets on restart. The files stay on disk.
 
-1. Click **Hold**. One record has an unknown quantity. Treating it as zero would cause an unnecessary purchase.
-2. Inspect **Route**. Three SKUs are below their reorder points. **Review transfer** shows the full transfer count even when the table is filtered.
-3. Confirm to write a review packet to `.data/inbox/` using a separate MCP process. Check the receipt and open **Run history**.
-4. Switch to **Engineering triage** and load the sample. Try **Custom threshold** with a CSV containing `reference,metric` and set your own team and threshold.
+Prefer the terminal? Run `node examples/replay.mjs` to inspect both CSVs or add `--send` to verify delivery and replay in a temporary inbox. [See expected records](examples/README.md).
 
-The hosted demo isolates each page load with a random session identifier. Sessions expire after 20 idle minutes or on restart. The hosted inbox uses paired in-memory MCP transports and cannot write to a live spreadsheet. A session accepts up to 10 imports and 24 previews within a 400 KB workspace. Each import permits 100 rows and 32 KiB of parsed records. The [hosted check](.github/workflows/hosted.yml) exercises a fresh session against the deployed site.
+## Five workflows, one review process
 
-The default local server is loopback-only. Its workspace resets after restart. Local inbox packets remain on disk. Use fictional information. The optional Google Sheets destination writes to a real spreadsheet when configured and confirmed.
+Each row gets a decision. **Route** sends it for action after confirmation. **Hold** keeps it back for correction. **Clear** requires no action.
 
-## What the rules do
+| Built-in sample | Routing rule | Route | Hold | Clear |
+| --- | --- | ---: | ---: | ---: |
+| Retail inventory | Available units below the reorder point | 3 | 1 | 4 |
+| CRM ownership | Valid, unique email with no owner | 2 | 2 | 1 |
+| Support response | Reply time exceeds the supplied target | 2 | 1 | 2 |
+| Engineering triage | Open issue with zero comments | 3 | 0 | 1 |
+| Custom threshold | Value above 100 in this example | 1 | 0 | 2 |
 
-| Workflow | Rows | Route | Hold | Clear |
-|---|---:|---:|---:|---:|
-| Retail inventory | 8 | 3 | 1 | 4 |
-| Contact ownership | 5 | 2 | 2 | 1 |
-| Support response | 5 | 2 | 1 | 2 |
-| Engineering triage | 4 | 3 | 0 | 1 |
-| Custom values above 100 | 3 | 1 | 0 | 2 |
-
-These are reproducible fixture counts, not customer outcomes. Engineering uses [four public issues](docs/pilot.md#data-provenance) from the MCP TypeScript SDK. The other examples are fictional. No model chooses which records to send.
-
-### Try a CRM import
-
-Download [the fictional contacts CSV](examples/contacts.csv), select **CRM ownership** and import the file. Both versions of Robin’s address should be held because they share the same normalized email. The invalid address also stays in review. Only Alex’s unassigned contact should reach the Sales ops queue.
+These counts come from [built-in fixtures](examples/exports.json). Engineering triage uses [four public issue snapshots](docs/pilot.md#data-provenance). The other records are fictional. The separate [contacts CSV](examples/contacts.csv) adds an invalid address to test how the importer handles it.
 
 ## Architecture
 
-The Node.js server accepts dataset uploads through REST. MCP tools handle mapping, previews, approval and delivery. For persistent workspaces, the included Supabase migration uses PostgreSQL row-level security and a separate audit table. The public demo keeps its data in memory.
-
 ```mermaid
 flowchart TD
-    UI[Workbench] -->|POST /v1/datasets| Intake[Dataset intake]
-    UI -->|Streamable HTTP MCP| Tools[Conduit tools]
-    Client[External MCP client] --> Tools
-    Intake --> Store[(Workspace store)]
-    Tools --> Rules[Mapping and rules]
-    Rules --> Store
-    Tools -->|Confirmed run| Lease[Delivery lease]
-    Lease --> Store
-    Lease -->|stdio MCP| Inbox[Local inbox]
-    Lease -->|Demo MCP| Session[Temporary inbox]
-    Lease -->|stdio MCP| Sheets[Google Sheets adapter]
+    A["Workbench or external client"] -->|REST upload| B["Dataset snapshot"]
+    A -->|MCP tools| C["Mapping and review"]
+    B --> C
+    C -->|Confirmed run| D["Delivery service"]
+    C <--> E[("Memory or PostgreSQL")]
+    D <--> E
+    D -->|MCP| F["Temporary inbox, local inbox or Google Sheets"]
 ```
 
-**One REST operation.** `POST /v1/datasets` accepts a JSON envelope with a name and either an array of flat rows or a CSV string. The local server limits input to 256 KiB per request, 500 rows and 40 columns. Matching row payloads within a workspace return the existing dataset ID. A corrected export produces a new snapshot.
+REST accepts datasets. MCP handles mapping, preview, inspection and delivery. Deterministic rules classify each row. A retry reuses the transfer ID so the receiver can recognize a repeated request.
 
-```sh
-curl -X POST http://127.0.0.1:7860/v1/datasets \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"North depot","rows":[{"sku":"R-52","available":3,"minimum":7}]}'
-```
+| Where to go next | What you can verify |
+| --- | --- |
+| [Integration guide](docs/integration.md) | Upload limits, tool arguments, data sent and retry behavior |
+| [Design decisions](docs/plan.md) | Why the pilot uses explicit rules and how to evaluate it with a team |
+| [Operator guide](docs/pilot.md) | Recovery steps and optional Google Sheets setup |
+| [Supabase guide](docs/supabase.md) | PostgreSQL workspace isolation, audit history and deployment limits |
+| [Contributing](CONTRIBUTING.md) | Test commands, code locations and review checklist |
 
-**MCP for operations.** Connect an MCP client over Streamable HTTP at `http://127.0.0.1:7860/mcp`. For protected workspaces provide the bearer key on every call. The UI and external clients share the same tools.
+## Verification and scope
 
-| Tool | Arguments | Result |
-|---|---|---|
-| `workspace` | none | Recipes, datasets, run summaries and destination |
-| `mapping` | dataset, type | Suggested fields and sample rows |
-| `preview` | dataset, type, map, optional options | Frozen decisions and counts |
-| `inspect` | id | Decisions, activity and receipt |
-| `deliver` | id, confirm set to true | Delivery attempt or prior receipt |
+[GitHub Actions](https://github.com/HishitMoolya/Conduit/actions) runs rule and transport tests, replays both CSVs, applies the migration to disposable PostgreSQL 17 and exercises the browser UI. A [separate hosted test](tests/hosted.spec.mjs) checks the deployed sample from upload through receipt.
 
-MCP is the application transport. Persistence uses PostgreSQL directly. The Sheets adapter itself talks to Google through its vendor API. There is no REST endpoint for listing, approving or exporting datasets.
-
-## Checks and limits
-
-Run `npm test` for rule checks, a simulated Sheets contract and an actual HTTP-to-stdio transfer. The database test is skipped without a dedicated local TEST_DATABASE_URL. CI applies the migration to a fresh PostgreSQL 17 container and runs that test. `npm run test:ui` uses installed Google Chrome via Playwright.
-
-The pilot handles one exported snapshot at a time. It does not subscribe to Shopify, HubSpot, Zendesk or GitHub, and never modifies those systems. Only the Sheets connector can write externally. Review [deployment limits](docs/supabase.md#isolation-and-limits) before using with real customer data.
+Conduit processes exported snapshots. It does not poll source systems or update their records. The public demo uses temporary memory. Google Sheets is an optional external destination with a simulated provider in CI.

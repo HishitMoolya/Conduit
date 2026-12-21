@@ -1,6 +1,8 @@
-# Connecting a Supabase pilot
+# Supabase and PostgreSQL setup
 
-The repo ships a migration for **a new, disposable project**. No managed project is linked and CI only uses a local PostgreSQL 17 service. The data plane uses the Postgres wire protocol. Do not expose the conduit schema through the Data API.
+[Conduit](../README.md) · [Migration](../supabase/migrations/202612210001_conduit.sql) · [Isolation test](../tests/db.test.mjs)
+
+The repo ships a migration for **a new, disposable project**. The public demo uses temporary memory. CI applies the migration to a disposable PostgreSQL 17 service. The server connects directly to PostgreSQL. Do not expose the conduit schema through the Data API.
 
 1. In the intended fresh project, review and apply [the migration](../supabase/migrations/202612210001_conduit.sql) using the SQL editor as a migration owner with CREATEROLE. It creates the conduit schema and a NOLOGIN runtime role. Naming collisions should stop the migration.
 2. In a trusted Postgres administrative session, create a dedicated login, then supply its password interactively in psql with the command below. Keep the credential outside Git and avoid the postgres owner for app traffic.
@@ -17,7 +19,7 @@ grant conduit_runtime to conduit_app;
 
 ## Isolation and limits
 
-The server authenticates the key and chooses the workspace. Inside a transaction it assumes conduit_runtime and sets a transaction-local tenant identifier. RLS guards access to both tables. The database login is a trusted backend credential and can set the identifier, so never issue it to clients. The runtime can insert audit events but cannot update or delete them. The JSON snapshot also caches the event history for display.
+The server authenticates the key and chooses the workspace. Inside a transaction it assumes `conduit_runtime` and sets a transaction-local tenant identifier. RLS guards access to both tables. The database login is a trusted backend credential and can set the identifier, so never issue it to clients. The runtime can insert audit events but cannot update or delete them. The JSON snapshot also caches the event history for display.
 
 A row lock and revision check serialize each workspace. External delivery runs outside that lock. The request claims a 90-second lease, sends an immutable packet, then checks its lease token before completing. Retry a stale delivery with the original run ID. The operator initiates retries with delays of 2, 4, 8 and 16 seconds. Five failed attempts block a run. Inspect the receiver before any manual repair. No autonomous worker or exactly-once network guarantee is assumed.
 
