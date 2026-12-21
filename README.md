@@ -6,6 +6,10 @@
 
 [Discovery and design](docs/plan.md) · [Pilot walkthrough](docs/pilot.md) · [Supabase setup](docs/supabase.md) · [Verification runs](https://github.com/HishitMoolya/E-commerce-website/actions)
 
+![Conduit showing three routed items, one held row and four clear records](docs/workbench.jpg)
+
+[Mobile view](docs/mobile.jpg)
+
 ## Try it in two minutes
 
 Use Node.js 22.16+ and npm. No API keys, hosted databases or paid model accounts are needed for the local demo.
@@ -13,7 +17,7 @@ Use Node.js 22.16+ and npm. No API keys, hosted databases or paid model accounts
 ```sh
 git clone https://github.com/HishitMoolya/E-commerce-website.git conduit
 cd conduit
-npm install
+npm ci
 npm start
 ```
 

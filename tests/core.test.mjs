@@ -60,3 +60,42 @@ test('Sheets contract: safe cells, read back, no duplicate writes, reject edits'
   await assert.rejects(toSheet(call,'sandbox',p,'Sheets'))
   assert.equal(writes,1)
 })
+
+test('recovery after lease expiry fences stale completion',async()=>{
+  let now=0, release, signal
+  const started=new Promise(r=>{signal=r})
+  const gate=new Promise(r=>{release=r})
+  const transferIds=[]
+  const deliver=Object.assign(async p=>{
+    transferIds.push(p.id)
+    if(transferIds.length===1){signal();await gate}
+    return {id:p.id,count:p.records.length}
+  },{label:'inbox'})
+  const api=service(memory(),'ops',deliver,()=>now)
+  const {id:dataset}=await api.ingest({name:'warehouse',rows:data.stock})
+  const {suggested:map}=await api.map({dataset,type:'stock'})
+  const {id}=await api.plan({dataset,type:'stock',map})
+  const first=api.deliver({id,confirm:true})
+  await started
+  await assert.rejects(api.deliver({id,confirm:true}),/in progress/)
+  now+=91000
+  assert.equal((await api.deliver({id,confirm:true})).status,'sent')
+  release()
+  await assert.rejects(first,/replaced/)
+  assert.equal(transferIds[0],transferIds[1])
+  assert.equal((await api.inspect({id})).attempts,2)
+})
+test('persistent failure stops after five attempts',async()=>{
+  let now=0
+  const failing=Object.assign(async()=>{throw Error('offline')},{label:'inbox'})
+  const api=service(memory(),'ops',failing,()=>now)
+  const {id:dataset}=await api.ingest({name:'stock',rows:data.stock})
+  const {suggested:map}=await api.map({dataset,type:'stock'})
+  const {id}=await api.plan({dataset,type:'stock',map})
+  for(let attempt=1;attempt<=5;attempt++){
+    const r=await api.deliver({id,confirm:true})
+    assert.equal(r.status,attempt===5?'blocked':'failed')
+    now=r.next
+  }
+  await assert.rejects(api.deliver({id,confirm:true}),/exhausted/)
+})
