@@ -1,10 +1,15 @@
 const $=id=>document.getElementById(id)
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n}
+const sampleIds={}
+for(const [key,rows] of Object.entries(samples)){
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)))
+  sampleIds[key]=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
+}
 let workspace,run,mapping={},filter='all',secret='',seq=0,working=false
 const samples=await fetch('/examples.json').then(r=>r.json())
 const sampleNames={stock:'Warehouse inventory',contacts:'Contact ownership',tickets:'Response targets',issues:'TypeScript SDK issues',custom:'Threshold sample'}
 const decisions={route:'Route',hold:'Hold',clear:'Clear'}
-const pretty=s=>s.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())
+const pretty=s=>s==='sku'?'SKU':s==='id'?'ID':s.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase())
 const date=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})
 const hideReview=()=>{run=null;$('review').hidden=true;$('empty').hidden=false}
 function select(box,values,value){
@@ -18,7 +23,7 @@ async function post(path,body){
   const r=await fetch(path,{method:'POST',headers,body:JSON.stringify(body)})
   if(r.status===401){
     $('access').hidden=false;$('workspace').hidden=$('past').hidden=true
-    $('status').textContent='Locked';$('status').className=''
+    $('status').textContent='Locked';$('status').className='connection'
     throw Error('Enter a valid workspace key to continue.')
   }
   if(r.status===202)return
@@ -45,7 +50,7 @@ async function busy(fn){
     $('error').scrollIntoView({block:'nearest'})
   }finally{
     working=false;main.inert=false
-    if($('access').hidden)$('status').textContent=workspace?.sandbox?'Local demo · MCP':'MCP connected'
+    if($('access').hidden)$('status').textContent=workspace?(workspace.sandbox?'Local demo · MCP':'MCP connected'):'Disconnected'
   }
 }
 function page(history){
@@ -60,7 +65,7 @@ async function boot(){
   await rpc('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'conduit-web',version:'0.1.0'}})
   await rpc('notifications/initialized',{},true)
   await refresh()
-  $('access').hidden=true;$('status').className='ready';page(false)
+  $('access').hidden=true;$('status').className='connection ready';page(false)
   select($('type'),Object.entries(workspace.recipes).map(([id,r])=>[id,r.title]))
   if(workspace.runs.length)await openRun(workspace.runs[0].id)
   else if(workspace.datasets.length)await prepare(workspace.datasets[0].id)
@@ -85,6 +90,7 @@ async function prepare(id,stored){
   const d=workspace.datasets.find(d=>d.id===id)
   select($('dataset'),[['','Select a dataset'],...workspace.datasets.map(d=>[d.id,d.name+' · '+d.count])],id||'')
   $('origin').textContent=d?('Dataset '+d.id.slice(0,8)+' · '+d.count+' rows'):''
+  $('fields').open=innerWidth>=760||!!d&&!stored
   $('custom').hidden=type!=='custom'
   $('mapping').replaceChildren();mapping={}
   $('plan').disabled=!d
@@ -112,10 +118,11 @@ async function openRun(id){
 }
 async function inspect(id){show(await tool('inspect',{id}))}
 function show(r){
+  if(innerWidth<760)$('fields').open=false
   run=r;filter='all';$('search').value=''
   $('empty').hidden=true;$('review').hidden=false
   $('name').textContent=r.name
-  const isSample=JSON.stringify(samples[r.type]) && r.name===sampleNames[r.type]
+  const isSample=sampleIds[r.type]===r.dataset
   $('caption').textContent=(isSample?(r.type==='issues'?'Public GitHub snapshot · 21 Dec 2026':'Fictional sample'):'Imported dataset')+' · Run '+r.id.slice(0,8)
   $('phase').textContent=pretty(r.status);$('phase').className=r.status
   $('source').textContent=r.items.length+' rows'

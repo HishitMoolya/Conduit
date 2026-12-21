@@ -17,6 +17,12 @@ export function sender(env=process.env){
       const result=await client.callTool({name,arguments:args},undefined,{timeout:10000})
       if(result.isError)throw Error('Receiver error')
       if(result.structuredContent)return result.structuredContent
+      if(name==='list_sheets'){
+        const all=result.content.map(c=>c.text)
+        if(!all.length)return []
+        if(all.length===1 && all[0].startsWith('['))return JSON.parse(all[0])
+        return all
+      }
       return JSON.parse(result.content[0].text)
     }
     try{

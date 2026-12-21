@@ -26,8 +26,7 @@
 <label>Source dataset<select id="dataset"></select></label>
 <button id="example" class="link">Load sample data</button>
 <small id="origin"></small>
-<div class="divider"></div>
-<h2>Field mapping</h2>
+<details open id="fields"><summary>Field mapping</summary>
 <p id="hint">Match each field to a source column.</p>
 <div id="mapping"></div>
 <div id="custom" hidden>
@@ -35,7 +34,7 @@
 <label>Threshold<input id="limit" type="number" value="100" step="any"></label>
 <label>Assign to<input id="team" value="Operations" maxlength="40"></label>
 </div>
-<button id="plan">Run preview</button>
+</details><button id="plan">Run preview</button>
 </aside>
 <section class="report" aria-label="Preview">
 <div id="empty"><h2>Start with a dataset</h2><p>Choose a sample or import a CSV or JSON array. Use up to 500 rows and 256 KiB per request.</p></div>
