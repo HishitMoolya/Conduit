@@ -57,7 +57,7 @@ function classify(type,r,o){
       return [a<min,a+' available / '+min+' minimum']
     }
     case 'contacts': {
-      check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email.trim()),'Invalid email')
+      check(typeof r.email==='string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email.trim()),'Invalid email')
       check(r.owner===null || typeof r.owner==='string','Invalid owner')
       return [!r.owner?.trim(),r.owner?.trim()?'Owner assigned':'Owner missing']
     }

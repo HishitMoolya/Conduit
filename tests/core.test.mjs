@@ -99,3 +99,10 @@ test('persistent failure stops after five attempts',async()=>{
   }
   await assert.rejects(api.deliver({id,confirm:true}),/exhausted/)
 })
+
+test('a numeric email holds its row without interrupting the contact batch',()=>{
+  const rows=[{email:404,owner:''},{email:'sample@example.com',owner:''}]
+  const result=preview(rows,'contacts',{email:'email',owner:'owner'})
+  assert.equal(result.items[0].reason,'Invalid email')
+  assert.deepEqual(result.summary,{hold:1,route:1,clear:0})
+})

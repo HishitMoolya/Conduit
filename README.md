@@ -51,6 +51,10 @@ The default local server is loopback-only. Its workspace resets after restart. L
 
 These are reproducible fixture counts, not customer outcomes. Engineering uses [four public issues](docs/pilot.md#data-provenance) from the MCP TypeScript SDK. The other examples are fictional. No model chooses which records to send.
 
+### Try a CRM import
+
+Download [the fictional contacts CSV](examples/contacts.csv), select **CRM ownership** and import the file. Both versions of Robin’s address should be held because they share the same normalized email. The invalid address also stays in review. Only Alex’s unassigned contact should reach the Sales ops queue.
+
 ## Architecture
 
 The Node.js server accepts dataset uploads through REST. MCP tools handle mapping, previews, approval and delivery. For persistent workspaces, the included Supabase migration uses PostgreSQL row-level security and a separate audit table. The public demo keeps its data in memory.
